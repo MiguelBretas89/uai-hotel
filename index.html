@@ -1,0 +1,753 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Controle de Hospedagem</title>
+<style>
+:root{--bg:#f4f5f2;--card:#fff;--ink:#1d2a2a;--mute:#6b7775;--line:#dfe3df;--acc:#0f6b62;--acc2:#e4f1ee;
+--ok:#1f8a4c;--okbg:#e3f4ea;--warn:#a86400;--warnbg:#fdf0d8;--bad:#b3362b;--badbg:#fbe6e3;--gray:#8b9492;--graybg:#eceeec}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.45 -apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--ink)}
+header{background:var(--acc);color:#fff;padding:10px 20px;display:flex;align-items:center;gap:20px;flex-wrap:wrap;position:sticky;top:0;z-index:20}
+header h1{font-size:17px;margin:0;font-weight:650}
+nav{display:flex;gap:4px;flex-wrap:wrap}
+nav button{background:transparent;border:0;color:#d5ebe7;padding:7px 13px;border-radius:7px;font:inherit;cursor:pointer}
+nav button:hover{background:rgba(255,255,255,.12)}
+nav button.on{background:#fff;color:var(--acc);font-weight:600}
+main{max-width:1280px;margin:0 auto;padding:18px 20px 60px}
+h2{font-size:18px;margin:0 0 12px}h3{font-size:15px;margin:22px 0 8px}
+.bar-top{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
+.sp{flex:1}
+button,.btn{font:inherit;border:1px solid var(--line);background:#fff;color:var(--ink);padding:7px 13px;border-radius:7px;cursor:pointer}
+button:hover{border-color:#b9c2be}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
+button.sm{padding:4px 9px;font-size:13px}
+button.danger{color:var(--bad)}
+input,select,textarea{font:inherit;padding:7px 9px;border:1px solid var(--line);border-radius:7px;background:#fff;color:var(--ink);width:100%}
+input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+.bar-top input,.bar-top select{width:auto}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:16px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:11px 14px}
+.stat b{display:block;font-size:21px;font-variant-numeric:tabular-nums}
+.stat span{color:var(--mute);font-size:13px}
+.rooms{display:grid;grid-template-columns:repeat(auto-fill,minmax(215px,1fr));gap:10px}
+.room{background:var(--card);border:1px solid var(--line);border-left:5px solid var(--gray);border-radius:10px;padding:11px 12px;display:flex;flex-direction:column;gap:5px;min-height:150px}
+.room.ocupado{border-left-color:var(--ok)}.room.reserva{border-left-color:var(--warn)}.room.saida{border-left-color:var(--bad)}
+.room .top{display:flex;justify-content:space-between;align-items:baseline}
+.room .num{font-size:20px;font-weight:700}
+.room .cfg{color:var(--mute);font-size:12.5px}
+.room .who{font-weight:600;overflow-wrap:anywhere}
+.room .det{font-size:13px;color:var(--mute)}
+.room .acts{margin-top:auto;display:flex;gap:6px;flex-wrap:wrap;padding-top:6px}
+.tag{font-size:12px;font-weight:600;padding:2px 8px;border-radius:20px;background:var(--graybg);color:#55605d;white-space:nowrap}
+.tag.ok{background:var(--okbg);color:var(--ok)}.tag.warn{background:var(--warnbg);color:var(--warn)}.tag.bad{background:var(--badbg);color:var(--bad)}
+.tbl{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden;font-size:14px}
+.tbl th{background:#eef1ee;text-align:left;font-size:12.5px;color:var(--mute);font-weight:600;padding:8px 10px;white-space:nowrap}
+.tbl td{padding:7px 10px;border-top:1px solid var(--line);vertical-align:top}
+.tbl td.n,.tbl th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tbl tr.click{cursor:pointer}.tbl tr.click:hover td{background:#f6f9f7}
+.tbl tfoot td{font-weight:700;background:#f6f8f6}
+.scroll{overflow-x:auto}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+@media(max-width:800px){.two{grid-template-columns:1fr}}
+.map{border-collapse:separate;border-spacing:0;font-size:13px;background:var(--card);border:1px solid var(--line);border-radius:10px}
+.map th,.map td{border-right:1px solid var(--line);border-bottom:1px solid var(--line);height:38px;min-width:46px;padding:0;text-align:center}
+.map th{font-weight:600;font-size:12px;color:var(--mute);padding:4px 2px;background:#eef1ee}
+.map th.today{background:var(--acc);color:#fff}
+.map th.rm,.map td.rm{position:sticky;left:0;background:#fff;z-index:2;min-width:120px;text-align:left;padding:3px 10px}
+.map td.rm small{display:block;color:var(--mute);font-size:11px}
+.map td.free{cursor:pointer}.map td.free:hover{background:var(--acc2)}
+.map td.wk{background:#f8f8f5}
+.map td.st{cursor:pointer;padding:3px}
+.map td.st div{border-radius:6px;padding:5px 7px;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600;font-size:12.5px;max-width:100%}
+.map td.st.hospedado div{background:var(--okbg);color:#14633a}
+.map td.st.reserva div{background:var(--warnbg);color:#7a4a00}
+.map td.st.saiu div{background:var(--graybg);color:#55605d}
+.legend{display:flex;gap:14px;font-size:13px;color:var(--mute);margin-top:8px;flex-wrap:wrap}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+dialog{border:0;border-radius:12px;padding:0;width:min(720px,94vw);box-shadow:0 20px 60px rgba(0,0,0,.3)}
+dialog::backdrop{background:rgba(20,30,30,.45)}
+dialog form{padding:20px 22px}
+.grid{display:grid;grid-template-columns:repeat(6,1fr);gap:10px 12px}
+.grid label{font-size:12.5px;color:var(--mute);display:flex;flex-direction:column;gap:3px;grid-column:span 2}
+.grid label.w3{grid-column:span 3}.grid label.w4{grid-column:span 4}.grid label.w6{grid-column:span 6}
+@media(max-width:600px){.grid label{grid-column:span 6!important}}
+.dlg-foot{display:flex;gap:8px;margin-top:18px;flex-wrap:wrap}
+.hint{font-size:13px;color:var(--mute)}
+#abChip{margin-left:auto;background:rgba(255,255,255,.14);border:0;color:#fff;font-size:13px;padding:5px 11px;border-radius:20px}
+#abChip.ok{background:#e3f4ea;color:#14633a}#abChip.bad{background:#fbe6e3;color:#b3362b;font-weight:600}
+.banner.bad{background:var(--badbg);border-color:#f1b9b2;color:#7d2219}
+.secbox{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 16px;margin-top:14px}.secbox li{margin:4px 0}
+.banner{background:var(--warnbg);color:#6b4100;border:1px solid #f0d49b;border-radius:9px;padding:9px 13px;margin-bottom:14px;display:flex;gap:12px;align-items:center}
+.meter{height:7px;background:var(--graybg);border-radius:4px;overflow:hidden;min-width:70px}
+.meter i{display:block;height:100%;background:var(--acc)}
+#toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#1d2a2a;color:#fff;padding:10px 18px;border-radius:9px;opacity:0;transition:opacity .25s;pointer-events:none;z-index:99;max-width:90vw}
+#toast.show{opacity:1}
+.manual{max-width:820px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:26px 34px;margin:0 auto}
+.manual h1{font-size:24px;margin:0 0 4px}.manual h2{font-size:19px;margin:30px 0 8px;padding-top:14px;border-top:1px solid var(--line);color:var(--acc)}
+.manual h3{font-size:15.5px;margin:18px 0 6px}.manual p,.manual li{line-height:1.55}.manual ol,.manual ul{padding-left:22px}.manual li{margin:3px 0}
+.manual .k{display:inline-block;border:1px solid #c9d0cc;border-radius:5px;padding:0 6px;background:#f7f8f6;font-size:13.5px;font-weight:600;white-space:nowrap}
+.manual .box{background:var(--acc2);border-radius:9px;padding:10px 14px;margin:12px 0}
+.manual .box.warn{background:var(--warnbg)}
+.manual .toc{columns:2;font-size:14px}.manual .toc ol{margin:0}.manual .toc a{color:var(--acc)}
+.manual table{border-collapse:collapse;width:100%;font-size:14px;margin:8px 0}.manual td,.manual th{border:1px solid var(--line);padding:6px 9px;text-align:left;vertical-align:top}.manual th{background:#eef1ee}
+.printonly{display:none}
+@media print{header nav,.noprint,#toast{display:none!important}header{position:static;background:#fff;color:#000;padding:0 0 8px}
+body{background:#fff;font-size:12px}main{padding:0;max-width:none}.printonly{display:block}
+body.m header{display:none}.manual{border:0;padding:0;max-width:none;font-size:12.5px}.manual h2{break-after:avoid}.manual .box,.manual tr,.manual li{break-inside:avoid}.tbl{border:1px solid #999}.tbl td,.tbl th{padding:4px 6px}}
+</style>
+</head>
+<body>
+<header>
+  <h1 id="hotelName">Hotel</h1>
+  <nav id="nav">
+    <button data-tab="dia">Dia</button>
+    <button data-tab="mapa">Mapa de reservas</button>
+    <button data-tab="lista">Hospedagens</button>
+    <button data-tab="rel">Relatórios e Excel</button>
+    <button data-tab="cfg">Configurações</button>
+    <button data-tab="manual">Manual</button>
+  </nav>
+  <button id="abChip" class="noprint" data-act="abChip">Backup…</button>
+</header>
+<main id="main"></main>
+<dialog id="dlg"></dialog>
+<div id="toast"></div>
+<input type="file" id="fileIn" accept=".json" hidden>
+
+<script>
+/* ===================== BIBLIOTECA (sem tela): datas, cálculos e Excel ===================== */
+const pad=n=>String(n).padStart(2,'0');
+const iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const today=()=>iso(new Date());
+const toUTC=s=>{const[a,b,c]=s.split('-').map(Number);return Date.UTC(a,b-1,c)};
+const addDays=(s,n)=>new Date(toUTC(s)+n*864e5).toISOString().slice(0,10);
+const diff=(a,b)=>Math.round((toUTC(b)-toUTC(a))/864e5);
+const br=s=>s?s.split('-').reverse().join('/'):'';
+const DOW=['dom','seg','ter','qua','qui','sex','sáb'];
+const dow=s=>new Date(toUTC(s)).getUTCDay();
+const r2=x=>Math.round((+x||0)*100)/100;
+const num=v=>{if(typeof v==='number')return v;v=String(v||'').trim().replace(/[R$\s]/g,'');if(v.includes(','))v=v.replace(/\./g,'').replace(',','.');const n=parseFloat(v);return isNaN(n)?0:n};
+const STATUS={reserva:'Reserva',hospedado:'Hospedado',saiu:'Saiu (check-out)',cancelada:'Cancelada'};
+
+const nights=s=>Math.max(1,diff(s.in,s.out));
+const nightly=s=>(+s.total||0)/nights(s);
+const activeStays=S=>S.stays.filter(s=>s.status!=='cancelada');
+const covering=(S,d)=>activeStays(S).filter(s=>s.in<=d&&d<s.out);
+const capTotal=S=>S.rooms.reduce((a,r)=>a+(+r.cap||0),0);
+
+function dayInfo(S,d){
+  const cov=covering(S,d);
+  const rooms=new Set(cov.map(s=>s.room)).size;
+  const guests=cov.reduce((a,s)=>a+(+s.qtd||0),0);
+  const rev=cov.reduce((a,s)=>a+nightly(s),0);
+  return{cov,rooms,guests,rev:r2(rev),occ:S.rooms.length?rooms/S.rooms.length:0,occBeds:capTotal(S)?guests/capTotal(S):0};
+}
+function periodInfo(S,a,b){
+  const end=addDays(b,1),days=Math.max(1,diff(a,end));
+  let rev=0,nts=0;const byO={},byF={};
+  for(const s of activeStays(S)){
+    const i=s.in>a?s.in:a,o=s.out<end?s.out:end,n=diff(i,o);
+    if(n<=0)continue;
+    const v=nightly(s)*n;rev+=v;nts+=n;
+    const o1=s.origem||'(sem origem)',f1=s.forma||'(sem forma)';
+    (byO[o1]=byO[o1]||{v:0,n:0});byO[o1].v+=v;byO[o1].n+=n;
+    (byF[f1]=byF[f1]||{v:0,n:0});byF[f1].v+=v;byF[f1].n+=n;
+  }
+  const pend=activeStays(S).filter(s=>!s.pago&&s.in<end&&s.out>a);
+  const ex=S.extras.filter(e=>e.data>=a&&e.data<=b);
+  const vendas=ex.filter(e=>e.tipo==='Venda').reduce((x,e)=>x+(+e.valor||0),0);
+  const retiradas=ex.filter(e=>e.tipo==='Retirada').reduce((x,e)=>x+(+e.valor||0),0);
+  return{days,rev:r2(rev),nts,occ:S.rooms.length?nts/(S.rooms.length*days):0,adr:nts?r2(rev/nts):0,byO,byF,
+    pend,pendTotal:r2(pend.reduce((x,s)=>x+(+s.total||0),0)),ex,vendas:r2(vendas),retiradas:r2(retiradas)};
+}
+function cashOfDay(S,d){
+  const m={};
+  for(const s of activeStays(S))if(s.pago&&s.dataPg===d){const k=s.forma||'(sem forma)';m[k]=(m[k]||0)+(+s.total||0)}
+  for(const e of S.extras)if(e.data===d){const k=(e.tipo==='Retirada'?'Retirada do caixa':'Venda · '+(e.forma||'(sem forma)'));m[k]=(m[k]||0)+(e.tipo==='Retirada'?-1:1)*(+e.valor||0)}
+  return m;
+}
+
+/* ---- Gerador de arquivo Excel (.xlsx) sem depender de internet ---- */
+const CRC_T=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+function crc32(u){let c=0xFFFFFFFF;for(let i=0;i<u.length;i++)c=CRC_T[(c^u[i])&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0}
+function zipStore(files){
+  const enc=new TextEncoder(),parts=[],cen=[];let off=0;
+  for(const f of files){
+    const nm=enc.encode(f.name),data=typeof f.data==='string'?enc.encode(f.data):f.data,crc=crc32(data);
+    const h=new DataView(new ArrayBuffer(30));
+    h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x0800,true);h.setUint16(12,0x21,true);
+    h.setUint32(14,crc,true);h.setUint32(18,data.length,true);h.setUint32(22,data.length,true);h.setUint16(26,nm.length,true);
+    parts.push(new Uint8Array(h.buffer),nm,data);
+    const c=new DataView(new ArrayBuffer(46));
+    c.setUint32(0,0x02014b50,true);c.setUint16(4,20,true);c.setUint16(6,20,true);c.setUint16(8,0x0800,true);c.setUint16(14,0x21,true);
+    c.setUint32(16,crc,true);c.setUint32(20,data.length,true);c.setUint32(24,data.length,true);c.setUint16(28,nm.length,true);c.setUint32(42,off,true);
+    cen.push(new Uint8Array(c.buffer),nm);off+=30+nm.length+data.length;
+  }
+  const cs=cen.reduce((a,x)=>a+x.length,0),e=new DataView(new ArrayBuffer(22));
+  e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,cs,true);e.setUint32(16,off,true);
+  return[...parts,...cen,new Uint8Array(e.buffer)];
+}
+const xesc=s=>String(s).replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g,'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+const colName=i=>{let s='';i++;while(i>0){const m=(i-1)%26;s=String.fromCharCode(65+m)+s;i=(i-m-1)/26}return s};
+// Estilos: 0 normal · 1 cabeçalho · 2 data · 3 dinheiro · 4 percentual · 5 negrito · 6 dinheiro negrito
+const XD=s=>s?{v:toUTC(s)/864e5+25569,s:2}:'';   // data
+const XM=v=>({v:r2(v),s:3});                      // dinheiro
+const XP=v=>({v:v,s:4});                          // percentual
+const XB=v=>({v:v,s:5});                          // negrito
+const XMB=v=>({v:r2(v),s:6});
+function sheetXml(rows,widths,freeze){
+  let x='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">';
+  if(freeze)x+='<sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>';
+  if(widths)x+='<cols>'+widths.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join('')+'</cols>';
+  x+='<sheetData>';
+  rows.forEach((row,ri)=>{
+    x+=`<row r="${ri+1}">`;
+    row.forEach((c,ci)=>{
+      if(c===''||c==null)return;
+      let v=c,s=0;if(typeof c==='object'){v=c.v;s=c.s||0}
+      if(freeze&&ri===0)s=1;
+      const ref=colName(ci)+(ri+1);
+      if(typeof v==='number')x+=`<c r="${ref}" s="${s}"><v>${v}</v></c>`;
+      else x+=`<c r="${ref}" s="${s}" t="inlineStr"><is><t xml:space="preserve">${xesc(v)}</t></is></c>`;
+    });
+    x+='</row>';
+  });
+  return x+'</sheetData></worksheet>';
+}
+function buildXlsx(sheets){
+  const ns='http://schemas.openxmlformats.org/';
+  const styles='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="'+ns+'spreadsheetml/2006/main">'+
+   '<fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts>'+
+   '<fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFDDEBE8"/><bgColor indexed="64"/></patternFill></fill></fills>'+
+   '<borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders>'+
+   '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>'+
+   '<cellXfs count="7"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>'+
+   '<xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/>'+
+   '<xf numFmtId="14" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>'+
+   '<xf numFmtId="4" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>'+
+   '<xf numFmtId="10" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>'+
+   '<xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/>'+
+   '<xf numFmtId="4" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1" applyNumberFormat="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
+  const files=[
+   {name:'[Content_Types].xml',data:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="'+ns+'package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>'+sheets.map((_,i)=>`<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')+'</Types>'},
+   {name:'_rels/.rels',data:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="'+ns+'package/2006/relationships"><Relationship Id="rId1" Type="'+ns+'officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'},
+   {name:'xl/workbook.xml',data:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="'+ns+'spreadsheetml/2006/main" xmlns:r="'+ns+'officeDocument/2006/relationships"><sheets>'+sheets.map((s,i)=>`<sheet name="${xesc(s.name.replace(/[\\\/?*\[\]:]/g,' ').slice(0,31))}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join('')+'</sheets></workbook>'},
+   {name:'xl/_rels/workbook.xml.rels',data:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="'+ns+'package/2006/relationships">'+sheets.map((_,i)=>`<Relationship Id="rId${i+1}" Type="${ns}officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join('')+`<Relationship Id="rId${sheets.length+1}" Type="${ns}officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`},
+   {name:'xl/styles.xml',data:styles},
+   ...sheets.map((s,i)=>({name:`xl/worksheets/sheet${i+1}.xml`,data:sheetXml(s.rows,s.widths,s.freeze)}))
+  ];
+  return zipStore(files);
+}
+/* Monta as abas da planilha para o período a..b (inclusive) */
+function reportSheets(S,a,b){
+  const end=addDays(b,1),P=periodInfo(S,a,b);
+  const stays=activeStays(S).filter(s=>s.in<end&&s.out>a).sort((x,y)=>x.in<y.in?-1:x.in>y.in?1:x.room.localeCompare(y.room));
+  const hosp=[['Quarto','Hóspede','Qtd. hóspedes','Empresa','CNPJ','Contato','Entrada','Saída','Diárias','Valor da diária','Valor total','Origem','Forma de pagamento','Situação','Data do pagamento','Conta / recebido por','Status','Observações']];
+  for(const s of stays)hosp.push([s.room,s.nome,+s.qtd||0,s.empresa||'',s.cnpj||'',s.contato||'',XD(s.in),XD(s.out),nights(s),XM(nightly(s)),XM(s.total),s.origem||'',s.forma||'',s.pago?'Pago':'A receber',XD(s.dataPg),s.conta||'',STATUS[s.status],s.obs||'']);
+  const diario=[['Data','Dia','Quarto','Hóspede','Empresa','Hóspedes','Valor do dia','Forma de pagamento','Origem','Situação']];
+  const porDia=[['Data','Dia','Quartos ocupados','Taxa de ocupação','Hóspedes','Faturamento do dia']];
+  for(let d=a;d<=b;d=addDays(d,1)){
+    const I=dayInfo(S,d);
+    I.cov.sort((x,y)=>x.room.localeCompare(y.room)).forEach(s=>diario.push([XD(d),DOW[dow(d)],s.room,s.nome,s.empresa||'',+s.qtd||0,XM(nightly(s)),s.forma||'',s.origem||'',s.pago?'Pago':'A receber']));
+    porDia.push([XD(d),DOW[dow(d)],I.rooms,XP(I.occ),I.guests,XM(I.rev)]);
+  }
+  porDia.push([XB('TOTAL'),'',P.nts,XP(P.occ),'',XMB(P.rev)]);
+  const res=[[XB(S.hotel)],[XB('Período'),br(a)+' a '+br(b)],[],
+    ['Faturamento de hospedagem',XM(P.rev)],['Diárias vendidas',P.nts],['Taxa de ocupação',XP(P.occ)],['Diária média',XM(P.adr)],
+    ['A receber (hospedagens no período)',XM(P.pendTotal)],['Vendas avulsas',XM(P.vendas)],['Retiradas do caixa',XM(P.retiradas)],[],
+    [XB('Por origem do cliente'),XB('Diárias'),XB('Valor'),XB('% do valor')]];
+  const tab=m=>Object.entries(m).sort((x,y)=>y[1].v-x[1].v).forEach(([k,o])=>res.push([k,o.n,XM(o.v),XP(P.rev?o.v/P.rev:0)]));
+  tab(P.byO);res.push([],[XB('Por forma de pagamento'),XB('Diárias'),XB('Valor'),XB('% do valor')]);tab(P.byF);
+  const ext=[['Data','Tipo','Descrição','Valor','Forma de pagamento']];
+  P.ex.sort((x,y)=>x.data<y.data?-1:1).forEach(e=>ext.push([XD(e.data),e.tipo,e.desc||'',XM(e.valor),e.forma||'']));
+  return[{name:'Resumo',rows:res,widths:[38,16,16,14]},
+    {name:'Hospedagens',rows:hosp,freeze:true,widths:[8,30,8,26,20,18,12,12,8,14,14,14,20,12,14,20,16,36]},
+    {name:'Diário por quarto',rows:diario,freeze:true,widths:[12,6,8,30,26,10,14,20,14,12]},
+    {name:'Resumo por dia',rows:porDia,freeze:true,widths:[12,6,16,16,10,18]},
+    {name:'Vendas e retiradas',rows:ext,freeze:true,widths:[12,12,36,14,20]}];
+}
+const DEFAULTS=()=>({v:1,hotel:'UAI Hotel Itabira',resp:'',
+  rooms:[['101','Triplo Família',3,'Ar'],['102','Triplo Solteiro',3,'Ar'],['103','1 Solteiro',1,'Ar e frigobar'],['104','1 Casal',2,'Ar e frigobar'],['105','1 Casal',2,'Ar e frigobar'],['106','Duplo Solteiro',2,'Ar e frigobar'],['107','1 Solteiro',1,'Ar e frigobar'],['108','1 Solteiro',1,'Ar e frigobar'],['109','1 Solteiro',1,'Ar'],['110','1 Solteiro',1,'Ar'],['111','1 Solteiro',1,'Ar e frigobar'],['112','1 Solteiro',1,'Ar'],['113','1 Solteiro',1,'Ar']].map(([n,cfg,cap,extra])=>({n,cfg,cap,extra})),
+  origens:['Balcão','B2B','Booking','Expedia','Telefone','WhatsApp'],
+  formas:['Pix','Débito','Crédito','Dinheiro','Boleto / Faturado','TED','Pago no site (Booking/Expedia)'],
+  stays:[],extras:[],lastBackup:null});
+/*__LIB_END__*/
+
+/* ===================== TELA ===================== */
+const KEY='hotel-reservas-v1';
+let S=load();
+const ui={tab:['dia','mapa','lista','rel','cfg','manual'].includes(location.hash.slice(1))?location.hash.slice(1):'dia',day:today(),mapStart:addDays(today(),-2),q:'',fst:'',fmes:'',ra:today().slice(0,8)+'01',rb:today()};
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money=v=>(+v||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const pct=v=>(v*100).toLocaleString('pt-BR',{maximumFractionDigits:0})+'%';
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+
+function load(){try{const j=JSON.parse(localStorage.getItem(KEY));if(j&&Array.isArray(j.stays))return Object.assign(DEFAULTS(),j)}catch(e){}return DEFAULTS()}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){alert('Não foi possível salvar neste navegador: '+e.message)}
+  clearTimeout(save.t);save.t=setTimeout(autoWrite,1200)}
+
+/* ---------- Backup automático numa pasta (Chrome/Edge) ---------- */
+const AB={ok:!!window.showDirectoryPicker,state:'none',handle:null,last:null,err:'',name:''};
+const BK=/^backup-hotel-(\d{4}-\d{2}-\d{2})\.json$/;
+function idb(mode,fn){return new Promise((res,rej)=>{const r=indexedDB.open('hotel-reservas',1);
+  r.onupgradeneeded=()=>r.result.createObjectStore('kv');
+  r.onsuccess=()=>{const tx=r.result.transaction('kv',mode),q=fn(tx.objectStore('kv'));tx.oncomplete=()=>res(q&&q.result);tx.onerror=()=>rej(tx.error)};
+  r.onerror=()=>rej(r.error)})}
+async function listBackups(dir){const L=[];for await(const [n,h] of dir.entries())if(h.kind==='file'&&BK.test(n))L.push(n);return L.sort().reverse()}
+async function readBackup(dir,name){const j=JSON.parse(await (await (await dir.getFileHandle(name)).getFile()).text());if(!Array.isArray(j.stays)||!Array.isArray(j.rooms))throw new Error('arquivo inválido');return j}
+async function abInit(){
+  try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
+  if(!AB.ok){abShow();return}
+  try{const h=await idb('readonly',st=>st.get('dir'));if(!h){AB.state='none';abShow();return}
+    AB.handle=h;AB.name=h.name;AB.last=localStorage.getItem('hotel-ab-last');
+    AB.state=(await h.queryPermission({mode:'readwrite'}))==='granted'?'on':'need';
+    if(AB.state==='on')await autoWrite();
+  }catch(e){AB.state='err';AB.err=e.message}
+  abShow();if(ui.tab!=='manual')render();
+}
+async function autoWrite(){
+  if(AB.state!=='on'||!AB.handle)return;
+  if(!S.stays.length&&!S.extras.length)return; // nunca grava um sistema vazio por cima dos backups
+  try{
+    const name='backup-hotel-'+today()+'.json',w=await (await AB.handle.getFileHandle(name,{create:true})).createWritable();
+    await w.write(JSON.stringify(S));await w.close();
+    AB.last=new Date().toISOString();localStorage.setItem('hotel-ab-last',AB.last);AB.err='';
+    if(!AB.sys&&/^https?:/.test(location.protocol)){try{const t=await (await fetch(location.href.split('#')[0],{cache:'no-store'})).text();
+      if(t.startsWith('<!DOCTYPE html>')){const w2=await (await AB.handle.getFileHandle('sistema-hotel.html',{create:true})).createWritable();await w2.write(t);await w2.close();AB.sys=1}}catch(e){}}
+    // limpeza: mantém 60 dias de backups diários e o do dia 1º de cada mês para sempre
+    const lim=addDays(today(),-60);
+    for(const n of await listBackups(AB.handle)){const d=n.match(BK)[1];if(d<lim&&!d.endsWith('-01'))await AB.handle.removeEntry(n)}
+  }catch(e){AB.state='err';AB.err=e.message;render()}
+  abShow();
+}
+async function abPick(){
+  let dir;try{dir=await window.showDirectoryPicker({id:'hotel-backup',mode:'readwrite',startIn:'documents'})}catch(e){return}
+  let L=[];try{L=await listBackups(dir)}catch(e){}
+  if(L.length){try{const j=await readBackup(dir,L[0]);
+    if(j.stays.length>S.stays.length&&confirm(`Esta pasta já tem um backup de ${br(L[0].match(BK)[1])} com ${j.stays.length} hospedagens (neste computador há ${S.stays.length}).\n\nRestaurar esse backup agora? (Recomendado se você está num computador novo.)`)){S=Object.assign(DEFAULTS(),j);save()}}catch(e){}}
+  AB.handle=dir;AB.name=dir.name;AB.state='on';await idb('readwrite',st=>st.put(dir,'dir'));
+  await autoWrite();render();toast(AB.state==='on'?'Backup automático ligado na pasta “'+dir.name+'”.':'Não foi possível gravar nesta pasta.');
+}
+async function abResume(){try{AB.state=(await AB.handle.requestPermission({mode:'readwrite'}))==='granted'?'on':'need';if(AB.state==='on')await autoWrite()}catch(e){AB.state='err';AB.err=e.message}render()}
+async function abRestore(){
+  let dir=AB.state==='on'?AB.handle:null;
+  if(!dir){try{dir=await window.showDirectoryPicker({id:'hotel-backup',mode:'read',startIn:'documents'})}catch(e){return}}
+  try{const L=await listBackups(dir);if(!L.length){alert('Nenhum arquivo de backup (backup-hotel-AAAA-MM-DD.json) nesta pasta.');return}
+    const j=await readBackup(dir,L[0]);
+    if(confirm(`Restaurar o backup mais recente, de ${br(L[0].match(BK)[1])}, com ${j.stays.length} hospedagens?\n\nEle substitui tudo o que está neste computador agora (${S.stays.length} hospedagens).`)){S=Object.assign(DEFAULTS(),j);save();render();toast('Backup restaurado.')}}
+  catch(e){alert('Não foi possível ler o backup: '+e.message)}
+}
+function abShow(){const c=$('#abChip');if(!c)return;
+  const t=AB.last?new Date(AB.last):null,hh=t?(iso(t)===today()?'hoje '+pad(t.getHours())+':'+pad(t.getMinutes()):br(iso(t))):'';
+  const [cls,txt]=AB.state==='on'?['ok','✓ Backup automático'+(hh?' · '+hh:'')]:AB.state==='need'?['bad','⚠ Reativar backup']:AB.state==='err'?['bad','⚠ Backup com erro']:AB.ok?['bad','⚠ Backup automático desligado']:['','Backup manual'];
+  c.className='noprint '+cls;c.textContent=txt}
+function toast(t){const el=$('#toast');el.textContent=t;el.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>el.classList.remove('show'),3200)}
+function download(parts,name,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(parts,{type}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
+const room=n=>S.rooms.find(r=>r.n===n);
+const tagOf=s=>s.status==='hospedado'?'<span class="tag ok">Hospedado</span>':s.status==='reserva'?'<span class="tag warn">Reserva</span>':s.status==='saiu'?'<span class="tag">Saiu</span>':'<span class="tag bad">Cancelada</span>';
+const payTag=s=>s.pago?'<span class="tag ok">Pago</span>':'<span class="tag bad">A receber</span>';
+
+function render(){
+  $('#hotelName').textContent=S.hotel||'Hotel';document.title=(S.hotel||'Hotel')+' · Controle de Hospedagem';
+  document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.tab===ui.tab));
+  let h='';
+  const old=!S.lastBackup||diff(S.lastBackup,today())>=7;
+  if(AB.state==='need')h+=`<div class="banner bad noprint"><span><b>Backup automático pausado.</b> Por segurança o navegador pede uma confirmação cada vez que o sistema é aberto.</span><span class="sp"></span><button class="pri" data-act="abResume">Reativar backup</button></div>`;
+  else if(AB.state==='err')h+=`<div class="banner bad noprint"><span><b>O backup automático falhou</b> (${esc(AB.err)}). A pasta pode ter sido apagada ou movida.</span><span class="sp"></span><button class="pri" data-act="abPick">Escolher a pasta de novo</button></div>`;
+  else if(AB.ok&&AB.state==='none')h+=`<div class="banner bad noprint"><span><b>O backup automático está desligado.</b> Sem ele, se o computador quebrar ou o navegador for limpo, todos os lançamentos podem ser perdidos.</span><span class="sp"></span><button class="pri" data-act="abPick">Ligar backup automático</button></div>`;
+  else if(!AB.ok&&S.stays.length&&old)h+=`<div class="banner noprint"><span>${S.lastBackup?'O último backup foi em '+br(S.lastBackup)+'.':'Você ainda não fez nenhum backup.'} Este navegador não faz backup automático (use Chrome ou Edge). Salve uma cópia agora.</span><span class="sp"></span><button data-act="backup">Salvar backup agora</button></div>`;
+  if(ui.tab==='manual')h='';
+  h+={dia:vDia,mapa:vMapa,lista:vLista,rel:vRel,cfg:vCfg,manual:vManual}[ui.tab]();
+  document.body.classList.toggle('m',ui.tab==='manual');
+  $('#main').innerHTML=h;
+}
+
+/* ---------- Dia ---------- */
+function vDia(){
+  const d=ui.day,I=dayInfo(S,d),act=activeStays(S);
+  const arr=act.filter(s=>s.in===d),dep=act.filter(s=>s.out===d);
+  let h=`<div class="bar-top noprint"><button data-act="day" data-n="-1">◀</button><input type="date" id="dayIn" value="${d}"><button data-act="day" data-n="1">▶</button>
+   <button data-act="day0">Hoje</button><b>${DOW[dow(d)]}, ${br(d)}</b><span class="sp"></span>
+   <button data-act="print">Imprimir boletim</button><button class="pri" data-act="new" data-date="${d}">+ Nova hospedagem</button></div>
+  <div class="printonly"><h2>Boletim diário · ${esc(S.hotel)} · ${DOW[dow(d)]}, ${br(d)}${S.resp?' · Resp.: '+esc(S.resp):''}</h2></div>
+  <div class="stats">
+   <div class="stat"><b>${I.rooms} / ${S.rooms.length}</b><span>quartos ocupados · ${pct(I.occ)}</span></div>
+   <div class="stat"><b>${I.guests} / ${capTotal(S)}</b><span>hóspedes / leitos · ${pct(I.occBeds)}</span></div>
+   <div class="stat"><b>${money(I.rev)}</b><span>faturamento do dia</span></div>
+   <div class="stat"><b>${arr.length}</b><span>entradas no dia</span></div>
+   <div class="stat"><b>${dep.length}</b><span>saídas no dia</span></div></div>
+  <div class="rooms noprint">`;
+  for(const r of S.rooms){
+    const cur=I.cov.find(s=>s.room===r.n),lv=dep.find(s=>s.room===r.n&&s.status==='hospedado');
+    let cls='',tag='<span class="tag">Livre</span>',body='<div class="det">Sem hóspede nesta data.</div>',acts='';
+    if(lv){cls='saida';tag='<span class="tag bad">Saída hoje</span>';
+      body=`<div class="who">${esc(lv.nome)}</div><div class="det">Entrou em ${br(lv.in)} · ${money(lv.total)} · ${lv.pago?'pago':'<b style="color:var(--bad)">a receber</b>'}</div>`;
+      acts=`<button class="sm pri" data-act="out" data-id="${lv.id}">Fazer check-out</button><button class="sm" data-act="edit" data-id="${lv.id}">Abrir</button>`}
+    if(cur){
+      const t=cur.status==='hospedado'?['ocupado','<span class="tag ok">Ocupado</span>']:cur.status==='reserva'?['reserva',`<span class="tag warn">${cur.in===d?'Chega hoje':'Reservado'}</span>`]:['','<span class="tag">Saiu</span>'];
+      const b2=`<div class="who">${esc(cur.nome)}${cur.qtd>1?' <span class="det">('+cur.qtd+' hósp.)</span>':''}</div>
+       <div class="det">${cur.empresa?esc(cur.empresa)+' · ':''}${br(cur.in).slice(0,5)} → ${br(cur.out).slice(0,5)} (${nights(cur)} diária${nights(cur)>1?'s':''})</div>
+       <div class="det">${money(nightly(cur))}/dia · ${esc(cur.origem||'sem origem')} · ${esc(cur.forma||'sem forma')} · ${cur.pago?'pago':'<b style="color:var(--bad)">a receber</b>'}</div>`;
+      const a2=(cur.status==='reserva'?`<button class="sm pri" data-act="in" data-id="${cur.id}">Fazer check-in</button>`:cur.status==='hospedado'?`<button class="sm" data-act="out" data-id="${cur.id}">Check-out</button>`:'')+`<button class="sm" data-act="edit" data-id="${cur.id}">Abrir</button>`;
+      if(lv){body+='<div class="det" style="border-top:1px dashed var(--line);padding-top:5px">Depois entra:</div>'+b2;acts+=a2}else{cls=t[0];tag=t[1];body=b2;acts=a2}
+    }else if(!lv)acts=`<button class="sm" data-act="new" data-room="${esc(r.n)}" data-date="${d}">+ Lançar entrada</button>`;
+    h+=`<div class="room ${cls}"><div class="top"><span class="num">${esc(r.n)}</span>${tag}</div><div class="cfg">${esc(r.cfg)}${r.extra?' · '+esc(r.extra):''}</div>${body}<div class="acts">${acts}</div></div>`;
+  }
+  h+=`</div><h3>Boletim do dia</h3><div class="scroll"><table class="tbl"><thead><tr><th>Quarto</th><th>Configuração</th><th>Hóspede</th><th>Empresa</th><th class="n">Hósp.</th><th class="n">Valor do dia</th><th>Forma de pagamento</th><th>Origem</th><th>Situação</th></tr></thead><tbody>`;
+  for(const r of S.rooms){const s=I.cov.find(x=>x.room===r.n);
+    h+=s?`<tr class="click" data-act="edit" data-id="${s.id}"><td><b>${esc(r.n)}</b></td><td>${esc(r.cfg)}</td><td>${esc(s.nome)}</td><td>${esc(s.empresa||'')}</td><td class="n">${s.qtd||''}</td><td class="n">${money(nightly(s))}</td><td>${esc(s.forma||'')}${s.conta?' · '+esc(s.conta):''}</td><td>${esc(s.origem||'')}</td><td>${payTag(s)}</td></tr>`
+       :`<tr><td><b>${esc(r.n)}</b></td><td>${esc(r.cfg)}</td><td colspan="7" style="color:var(--mute)">—</td></tr>`}
+  h+=`</tbody><tfoot><tr><td colspan="4">Total do dia</td><td class="n">${I.guests}</td><td class="n">${money(I.rev)}</td><td colspan="3"></td></tr></tfoot></table></div>`;
+  const cash=cashOfDay(S,d),ck=Object.keys(cash),ex=S.extras.filter(e=>e.data===d);
+  h+=`<div class="two"><div><h3>Recebido neste dia</h3><table class="tbl"><tbody>${ck.length?ck.map(k=>`<tr><td>${esc(k)}</td><td class="n">${money(cash[k])}</td></tr>`).join(''):'<tr><td style="color:var(--mute)">Nenhum pagamento com data deste dia.</td></tr>'}</tbody>
+   ${ck.length?`<tfoot><tr><td>Total</td><td class="n">${money(ck.reduce((a,k)=>a+cash[k],0))}</td></tr></tfoot>`:''}</table>
+   <p class="hint noprint">Soma as hospedagens marcadas como pagas com data de pagamento neste dia, mais as vendas avulsas, menos as retiradas.</p></div>
+  <div><h3>Vendas avulsas e retiradas do caixa</h3><table class="tbl"><tbody>${ex.length?ex.map(e=>`<tr><td>${esc(e.tipo)}</td><td>${esc(e.desc||'')}</td><td>${esc(e.forma||'')}</td><td class="n">${money(e.valor)}</td><td class="noprint"><button class="sm danger" data-act="delx" data-id="${e.id}">Excluir</button></td></tr>`).join(''):'<tr><td style="color:var(--mute)">Nada lançado.</td></tr>'}</tbody></table>
+   <form id="exForm" class="bar-top noprint" style="margin-top:8px"><select name="tipo" aria-label="Tipo"><option>Venda</option><option>Retirada</option></select><input name="desc" placeholder="Descrição (ex.: água)" style="flex:1;min-width:130px" required>
+   <input name="valor" placeholder="Valor" inputmode="decimal" style="width:90px" required><select name="forma" aria-label="Forma de pagamento">${S.formas.map(f=>`<option>${esc(f)}</option>`).join('')}</select><button>Lançar</button></form></div></div>`;
+  return h;
+}
+
+/* ---------- Mapa ---------- */
+function vMapa(){
+  const N=21,days=[...Array(N)].map((_,i)=>addDays(ui.mapStart,i)),t=today(),act=activeStays(S);
+  let h=`<div class="bar-top"><button data-act="map" data-n="-7">◀ 7 dias</button><button data-act="map0">Hoje</button><button data-act="map" data-n="7">7 dias ▶</button>
+   <input type="date" id="mapIn" value="${ui.mapStart}" aria-label="Início do mapa"><span class="sp"></span><button class="pri" data-act="new">+ Nova reserva</button></div>
+   <div class="scroll"><table class="map"><thead><tr><th class="rm">Quarto</th>${days.map(d=>`<th class="${d===t?'today':''}">${DOW[dow(d)]}<br>${br(d).slice(0,5)}</th>`).join('')}</tr></thead><tbody>`;
+  for(const r of S.rooms){
+    h+=`<tr><td class="rm"><b>${esc(r.n)}</b><small>${esc(r.cfg)}</small></td>`;
+    for(let i=0;i<N;){const d=days[i],s=act.find(x=>x.room===r.n&&x.in<=d&&d<x.out);
+      if(s){const span=Math.min(diff(d,s.out),N-i);h+=`<td class="st ${s.status}" colspan="${span}" style="max-width:${span*46}px" data-act="edit" data-id="${s.id}" title="${esc(s.nome)} · ${br(s.in)} a ${br(s.out)} · ${money(s.total)}"><div>${esc(s.nome)}</div></td>`;i+=span}
+      else{h+=`<td class="free ${[0,6].includes(dow(d))?'wk':''}" data-act="new" data-room="${esc(r.n)}" data-date="${d}" title="Reservar ${esc(r.n)} em ${br(d)}"></td>`;i++}}
+    h+='</tr>';
+  }
+  h+=`</tbody><tfoot><tr><td class="rm"><b>Ocupação</b></td>${days.map(d=>`<td style="font-size:12px;color:var(--mute)">${pct(dayInfo(S,d).occ)}</td>`).join('')}</tr></tfoot></table></div>
+  <div class="legend"><span><i style="background:var(--okbg);border:1px solid var(--ok)"></i>Hospedado</span><span><i style="background:var(--warnbg);border:1px solid var(--warn)"></i>Reserva (ainda não chegou)</span><span><i style="background:var(--graybg);border:1px solid var(--gray)"></i>Já saiu</span><span>Clique num espaço vazio para reservar; clique num nome para abrir.</span></div>`;
+  return h;
+}
+
+/* ---------- Lista ---------- */
+function vLista(){
+  const q=ui.q.toLowerCase();
+  let L=S.stays.filter(s=>(!ui.fst||(ui.fst==='pend'?!s.pago&&s.status!=='cancelada':s.status===ui.fst))&&(!ui.fmes||(s.in.slice(0,7)<=ui.fmes&&addDays(s.out,-1).slice(0,7)>=ui.fmes))&&(!q||[s.nome,s.empresa,s.room,s.cnpj,s.origem,s.forma,s.conta,s.obs].join(' ').toLowerCase().includes(q)));
+  L.sort((a,b)=>a.in<b.in?1:a.in>b.in?-1:a.room.localeCompare(b.room));
+  let h=`<div class="bar-top"><input type="search" id="q" placeholder="Buscar hóspede, empresa, quarto…" value="${esc(ui.q)}" style="min-width:240px">
+   <input type="month" id="fmes" value="${ui.fmes}" aria-label="Mês"><select id="fst" aria-label="Status"><option value="">Todos os status</option>${Object.entries(STATUS).map(([k,v])=>`<option value="${k}" ${ui.fst===k?'selected':''}>${v}</option>`).join('')}<option value="pend" ${ui.fst==='pend'?'selected':''}>A receber</option></select>
+   <span class="sp"></span><button class="pri" data-act="new">+ Nova hospedagem</button></div>
+   <div class="scroll"><table class="tbl"><thead><tr><th>Quarto</th><th>Hóspede</th><th>Empresa</th><th>Entrada</th><th>Saída</th><th class="n">Diárias</th><th class="n">Total</th><th>Origem</th><th>Forma</th><th>Pagamento</th><th>Status</th></tr></thead><tbody>`;
+  h+=L.length?L.map(s=>`<tr class="click" data-act="edit" data-id="${s.id}"><td><b>${esc(s.room)}</b></td><td>${esc(s.nome)}</td><td>${esc(s.empresa||'')}</td><td>${br(s.in)}</td><td>${br(s.out)}</td><td class="n">${nights(s)}</td><td class="n">${money(s.total)}</td><td>${esc(s.origem||'')}</td><td>${esc(s.forma||'')}</td><td>${payTag(s)}</td><td>${tagOf(s)}</td></tr>`).join('')
+    :'<tr><td colspan="11" style="color:var(--mute);padding:22px">Nenhuma hospedagem encontrada. Use “+ Nova hospedagem” para lançar a primeira.</td></tr>';
+  h+=`</tbody><tfoot><tr><td colspan="5">${L.length} hospedagem(ns)</td><td class="n">${L.filter(s=>s.status!=='cancelada').reduce((a,s)=>a+nights(s),0)}</td><td class="n">${money(L.filter(s=>s.status!=='cancelada').reduce((a,s)=>a+(+s.total||0),0))}</td><td colspan="4"></td></tr></tfoot></table></div>`;
+  return h;
+}
+
+/* ---------- Relatórios ---------- */
+function vRel(){
+  const a=ui.ra,b=ui.rb<ui.ra?ui.ra:ui.rb,P=periodInfo(S,a,b);
+  const tab=(m,t)=>{const e=Object.entries(m).sort((x,y)=>y[1].v-x[1].v);
+    return `<table class="tbl"><thead><tr><th>${t}</th><th class="n">Diárias</th><th class="n">Valor</th><th class="n">%</th><th></th></tr></thead><tbody>${e.length?e.map(([k,o])=>`<tr><td>${esc(k)}</td><td class="n">${o.n}</td><td class="n">${money(o.v)}</td><td class="n">${pct(P.rev?o.v/P.rev:0)}</td><td style="width:30%"><div class="meter"><i style="width:${P.rev?o.v/P.rev*100:0}%"></i></div></td></tr>`).join(''):'<tr><td colspan="5" style="color:var(--mute)">Sem lançamentos no período.</td></tr>'}</tbody></table>`};
+  return `<div class="bar-top"><label>De <input type="date" id="ra" value="${a}"></label><label>até <input type="date" id="rb" value="${b}"></label>
+   <button data-act="rmes" data-n="0">Este mês</button><button data-act="rmes" data-n="-1">Mês passado</button><span class="sp"></span>
+   <button class="pri" data-act="xlsx">Gerar planilha Excel do período</button></div>
+  <div class="stats"><div class="stat"><b>${money(P.rev)}</b><span>faturamento de hospedagem</span></div><div class="stat"><b>${P.nts}</b><span>diárias vendidas</span></div>
+   <div class="stat"><b>${pct(P.occ)}</b><span>taxa de ocupação</span></div><div class="stat"><b>${money(P.adr)}</b><span>diária média</span></div>
+   <div class="stat"><b style="color:${P.pendTotal?'var(--bad)':'inherit'}">${money(P.pendTotal)}</b><span>a receber (${P.pend.length} hosp.)</span></div><div class="stat"><b>${money(P.vendas)}</b><span>vendas avulsas</span></div></div>
+  <div class="two"><div><h3>Por origem do cliente</h3>${tab(P.byO,'Origem')}</div><div><h3>Por forma de pagamento</h3>${tab(P.byF,'Forma')}</div></div>
+  <h3>A receber</h3><table class="tbl"><thead><tr><th>Quarto</th><th>Hóspede</th><th>Empresa</th><th>Período</th><th>Origem</th><th class="n">Total</th></tr></thead><tbody>
+  ${P.pend.length?P.pend.map(s=>`<tr class="click" data-act="edit" data-id="${s.id}"><td><b>${esc(s.room)}</b></td><td>${esc(s.nome)}</td><td>${esc(s.empresa||'')}</td><td>${br(s.in)} a ${br(s.out)}</td><td>${esc(s.origem||'')}</td><td class="n">${money(s.total)}</td></tr>`).join(''):'<tr><td colspan="6" style="color:var(--mute)">Nada pendente no período.</td></tr>'}</tbody></table>
+  <p class="hint">O faturamento considera o valor de cada diária dentro do período (uma estadia de 5 diárias que começa no fim do mês é dividida entre os dois meses). A planilha Excel traz as abas: Resumo, Hospedagens, Diário por quarto, Resumo por dia e Vendas e retiradas.</p>`;
+}
+
+/* ---------- Configurações ---------- */
+function vCfg(){
+  return `<div class="two"><div><h2>Hotel</h2><div class="grid"><label class="w6">Nome do hotel<input data-cfg="hotel" value="${esc(S.hotel)}"></label><label class="w6">Responsável (aparece no boletim)<input data-cfg="resp" value="${esc(S.resp)}"></label>
+   <label class="w3">Origens do cliente (uma por linha)<textarea rows="8" data-list="origens">${esc(S.origens.join('\n'))}</textarea></label><label class="w3">Formas de pagamento (uma por linha)<textarea rows="8" data-list="formas">${esc(S.formas.join('\n'))}</textarea></label></div>
+   <h2 style="margin-top:26px">Backup automático</h2>
+   ${!AB.ok?`<p class="hint" style="color:var(--bad)">Este navegador não permite backup automático. Abra o sistema no <b>Google Chrome</b> ou no <b>Microsoft Edge</b>.</p>`:
+   AB.state==='on'?`<p>✅ Ligado. Cada lançamento é copiado para a pasta <b>${esc(AB.name)}</b>${AB.last?' (última cópia: '+new Date(AB.last).toLocaleString('pt-BR')+')':''}.</p>`:
+   AB.state==='need'?`<p style="color:var(--bad)">Pausado: clique em Reativar (o navegador pede essa confirmação a cada abertura).</p>`:
+   AB.state==='err'?`<p style="color:var(--bad)">Com erro: ${esc(AB.err)}</p>`:`<p style="color:var(--bad)"><b>Desligado.</b> Ligue agora.</p>`}
+   <p class="hint">Escolha uma pasta que vá para a nuvem: <b>Google Drive</b> (com o app “Google Drive para computador”) ou <b>OneDrive</b>. Assim, se o computador quebrar, os backups continuam lá. O sistema grava um arquivo por dia, guarda os últimos 60 dias e o do dia 1º de cada mês para sempre.</p>
+   <div class="bar-top">${AB.ok?`<button class="pri" data-act="${AB.state==='need'?'abResume':'abPick'}">${AB.state==='on'?'Trocar pasta':AB.state==='need'?'Reativar backup':'Escolher pasta de backup'}</button><button data-act="abRestore">Restaurar o backup mais recente…</button>`:''}</div>
+   <h3>Cópia manual</h3><p class="hint">Baixa um arquivo de backup para a pasta Downloads, para guardar onde quiser (e-mail, pendrive).</p>
+   <div class="bar-top"><button data-act="backup">Baixar backup</button><button data-act="restore">Restaurar de um arquivo…</button><span class="sp"></span><button class="danger" data-act="wipe">Apagar tudo</button></div>
+   <p class="hint">Último backup manual: ${S.lastBackup?br(S.lastBackup):'nunca'} · ${S.stays.length} hospedagens lançadas.</p>
+   <h2 style="margin-top:26px">Segurança</h2><div class="secbox"><ul style="margin:0;padding-left:20px">
+   <li>Os lançamentos <b>não vão para a internet</b>: ficam neste navegador e na pasta de backup.</li>
+   <li>O sistema não tem senha: <b>quem usar este computador vê tudo</b>. Coloque senha no Windows e bloqueie a tela ao sair (<b>Windows + L</b>).</li>
+   <li>Proteja a conta do Google ou da Microsoft da pasta de backup com senha forte e <b>verificação em duas etapas</b>.</li>
+   <li>A planilha Excel tem dados de hóspedes (nome, CPF/CNPJ, telefone): não mande para grupos nem para quem não precisa.</li>
+   <li>Não instale programas desconhecidos e mantenha o antivírus do Windows ligado.</li></ul></div></div>
+  <div><h2>Quartos</h2><table class="tbl"><thead><tr><th>Número</th><th>Configuração</th><th>Leitos</th><th>Extras</th><th></th></tr></thead><tbody>
+   ${S.rooms.map((r,i)=>`<tr><td><input data-room="${i}" data-f="n" value="${esc(r.n)}" style="width:70px" aria-label="Número"></td><td><input data-room="${i}" data-f="cfg" value="${esc(r.cfg)}" aria-label="Configuração"></td><td><input data-room="${i}" data-f="cap" type="number" min="1" value="${r.cap}" style="width:64px" aria-label="Leitos"></td><td><input data-room="${i}" data-f="extra" value="${esc(r.extra||'')}" aria-label="Extras"></td><td><button class="sm danger" data-act="delroom" data-i="${i}">Excluir</button></td></tr>`).join('')}
+   </tbody></table><div class="bar-top" style="margin-top:8px"><button data-act="addroom">+ Adicionar quarto</button><span class="hint">${S.rooms.length} quartos · ${capTotal(S)} leitos</span></div></div></div>`;
+}
+
+/* ---------- Formulário de hospedagem ---------- */
+function openStay(id,preset={}){
+  const isNew=!id,t=today();
+  const s=id?S.stays.find(x=>x.id===id):Object.assign({room:S.rooms[0]?.n||'',nome:'',qtd:1,empresa:'',cnpj:'',contato:'',in:t,out:'',diaria:'',total:'',origem:'',forma:'',pago:false,dataPg:'',conta:'',status:'',obs:''},preset);
+  if(!s)return;
+  if(isNew){if(!s.out)s.out=addDays(s.in,1);if(!s.status)s.status=s.in<=t?'hospedado':'reserva'}
+  const opt=(arr,v)=>[...new Set(['',...arr,v||''])].map(o=>`<option ${o===(v||'')?'selected':''}>${esc(o)}</option>`).join('');
+  const contas=[...new Set(S.stays.map(x=>x.conta).filter(Boolean))],emps=[...new Set(S.stays.map(x=>x.empresa).filter(Boolean))];
+  const d=$('#dlg');
+  d.innerHTML=`<form id="stayForm" data-id="${id||''}"><h2>${isNew?'Nova hospedagem':'Hospedagem · quarto '+esc(s.room)}</h2><div class="grid">
+   <label>Quarto<select name="room" required>${S.rooms.map(r=>`<option value="${esc(r.n)}" ${r.n===s.room?'selected':''}>${esc(r.n)} · ${esc(r.cfg)}</option>`).join('')}</select></label>
+   <label>Entrada (check-in)<input type="date" name="in" value="${s.in}" required></label><label>Saída (check-out)<input type="date" name="out" value="${s.out}" required></label>
+   <label class="w4">Nome do hóspede<input name="nome" value="${esc(s.nome)}" required autocomplete="off"></label><label>Qtd. de hóspedes<input type="number" name="qtd" min="1" value="${s.qtd||1}"></label>
+   <label class="w3">Empresa<input name="empresa" value="${esc(s.empresa)}" list="dlEmp" autocomplete="off"></label><label class="w3">CNPJ / CPF<input name="cnpj" value="${esc(s.cnpj)}" autocomplete="off"></label>
+   <label>Contato<input name="contato" value="${esc(s.contato)}" autocomplete="off"></label><label>Origem do cliente<select name="origem">${opt(S.origens,s.origem)}</select></label>
+   <label>Situação<select name="status">${Object.entries(STATUS).map(([k,v])=>`<option value="${k}" ${k===s.status?'selected':''}>${v}</option>`).join('')}</select></label>
+   <label>Valor da diária (R$)<input name="diaria" inputmode="decimal" value="${s.total!==''&&s.total!=null&&s.in&&s.out?String(r2(nightly(s))).replace('.',','):''}" autocomplete="off"></label>
+   <label>Diárias<input name="n" value="" readonly tabindex="-1" style="background:var(--graybg)"></label><label>Valor total (R$)<input name="total" inputmode="decimal" value="${s.total!==''&&s.total!=null?String(s.total).replace('.',','):''}" autocomplete="off"></label>
+   <label>Forma de pagamento<select name="forma">${opt(S.formas,s.forma)}</select></label><label>Pagamento<select name="pago"><option value="0" ${!s.pago?'selected':''}>A receber</option><option value="1" ${s.pago?'selected':''}>Pago</option></select></label>
+   <label>Data do pagamento<input type="date" name="dataPg" value="${s.dataPg||''}"></label>
+   <label class="w3">Conta / recebido por<input name="conta" value="${esc(s.conta)}" list="dlConta" placeholder="ex.: Pix hotel, maquininha…" autocomplete="off"></label><label class="w3">Observações<input name="obs" value="${esc(s.obs)}" autocomplete="off"></label>
+   </div><datalist id="dlEmp">${emps.map(e=>`<option value="${esc(e)}">`).join('')}</datalist><datalist id="dlConta">${contas.map(e=>`<option value="${esc(e)}">`).join('')}</datalist>
+   <div class="dlg-foot"><button class="pri" type="submit">Salvar</button><button type="button" data-act="close">Fechar</button><span class="sp"></span>
+   ${!isNew&&s.status==='reserva'?`<button type="button" data-act="in" data-id="${id}">Fazer check-in</button>`:''}${!isNew&&s.status==='hospedado'?`<button type="button" data-act="out" data-id="${id}">Fazer check-out</button>`:''}
+   ${!isNew?`<button type="button" class="danger" data-act="del" data-id="${id}">Excluir</button>`:''}</div></form>`;
+  const f=d.querySelector('form'),upd=src=>{
+    const n=f.in.value&&f.out.value?diff(f.in.value,f.out.value):0;f.n.value=n>0?n:'';
+    if(n>0){if(src==='total'){if(f.total.value)f.diaria.value=String(r2(num(f.total.value)/n)).replace('.',',')}
+      else if(f.diaria.value)f.total.value=String(r2(num(f.diaria.value)*n)).replace('.',',')}
+    if(src==='pago'&&f.pago.value==='1'&&!f.dataPg.value)f.dataPg.value=today();
+  };
+  f.addEventListener('input',e=>upd(e.target.name));f.addEventListener('change',e=>{if(e.target.name==='in'&&f.out.value<=f.in.value)f.out.value=addDays(f.in.value,1);upd(e.target.name)});
+  upd('total');d.showModal();if(isNew)f.nome.focus();
+}
+function saveStay(f){
+  const id=f.dataset.id,v=Object.fromEntries(new FormData(f));
+  if(v.out<=v.in){alert('A data de saída precisa ser depois da entrada.');return}
+  const clash=S.stays.find(x=>x.id!==id&&x.status!=='cancelada'&&v.status!=='cancelada'&&x.room===v.room&&x.in<v.out&&v.in<x.out);
+  if(clash&&!confirm(`Atenção: o quarto ${v.room} já tem ${clash.nome} de ${br(clash.in)} a ${br(clash.out)}.\n\nSalvar mesmo assim?`))return;
+  const total=v.total?num(v.total):r2(num(v.diaria)*diff(v.in,v.out));
+  const o={room:v.room,nome:v.nome.trim(),qtd:+v.qtd||1,empresa:v.empresa.trim(),cnpj:v.cnpj.trim(),contato:v.contato.trim(),in:v.in,out:v.out,total:r2(total),origem:v.origem,forma:v.forma,pago:v.pago==='1',dataPg:v.pago==='1'?(v.dataPg||today()):'',conta:v.conta.trim(),status:v.status,obs:v.obs.trim()};
+  if(id)Object.assign(S.stays.find(x=>x.id===id),o);else S.stays.push(Object.assign({id:uid(),criado:today()},o));
+  save();$('#dlg').close();render();toast('Hospedagem salva.');
+}
+function checkIn(id){const s=S.stays.find(x=>x.id===id);if(!s)return;s.status='hospedado';save();if($('#dlg').open)$('#dlg').close();render();toast(`Check-in feito: ${s.nome} no quarto ${s.room}.`)}
+function checkOut(id){
+  const s=S.stays.find(x=>x.id===id);if(!s)return;const d=ui.tab==='dia'?ui.day:today();
+  if(d>s.in&&d<s.out&&confirm(`A saída prevista era ${br(s.out)}.\n\nAjustar a saída para ${br(d)} e recalcular o total para ${diff(s.in,d)} diária(s)?`)){const di=nightly(s);s.out=d;s.total=r2(di*diff(s.in,d))}
+  s.status='saiu';save();if($('#dlg').open)$('#dlg').close();render();
+  toast(`Check-out feito: ${s.nome}.`+(s.pago?'':' Atenção: pagamento ainda A RECEBER.'));
+}
+function doBackup(){S.lastBackup=today();save();download([JSON.stringify(S,null,1)],`backup-hotel-${today()}.json`,'application/json');render();toast('Backup salvo na pasta de downloads.')}
+function doXlsx(){const a=ui.ra,b=ui.rb<ui.ra?ui.ra:ui.rb;download(buildXlsx(reportSheets(S,a,b)),`Hospedagens ${a} a ${b}.xlsx`,'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');toast('Planilha gerada na pasta de downloads.')}
+
+/* ---------- Eventos ---------- */
+document.addEventListener('click',e=>{
+  const tb=e.target.closest('[data-tab]');if(tb){ui.tab=tb.dataset.tab;render();return}
+  const el=e.target.closest('[data-act]');if(!el)return;const a=el.dataset.act,id=el.dataset.id;
+  if(a==='new')openStay(null,{...(el.dataset.room?{room:el.dataset.room}:{}),...(el.dataset.date?{in:el.dataset.date}:{})});
+  else if(a==='edit')openStay(id);
+  else if(a==='close')$('#dlg').close();
+  else if(a==='in'){e.stopPropagation();checkIn(id)}
+  else if(a==='out'){e.stopPropagation();checkOut(id)}
+  else if(a==='del'){if(confirm('Excluir esta hospedagem de vez? (Se o hóspede só desistiu, prefira mudar a situação para “Cancelada”.)')){S.stays=S.stays.filter(x=>x.id!==id);save();$('#dlg').close();render()}}
+  else if(a==='day'){ui.day=addDays(ui.day,+el.dataset.n);render()}
+  else if(a==='day0'){ui.day=today();render()}
+  else if(a==='map'){ui.mapStart=addDays(ui.mapStart,+el.dataset.n);render()}
+  else if(a==='map0'){ui.mapStart=addDays(today(),-2);render()}
+  else if(a==='print')window.print();
+  else if(a==='delx'){S.extras=S.extras.filter(x=>x.id!==id);save();render()}
+  else if(a==='rmes'){const d=new Date();d.setDate(1);d.setMonth(d.getMonth()+ +el.dataset.n);ui.ra=iso(d);ui.rb=+el.dataset.n===0?today():iso(new Date(d.getFullYear(),d.getMonth()+1,0));render()}
+  else if(a==='xlsx')doXlsx();
+  else if(a==='backup')doBackup();
+  else if(a==='restore')$('#fileIn').click();
+  else if(a==='abPick')abPick();
+  else if(a==='abResume')abResume();
+  else if(a==='abRestore')abRestore();
+  else if(a==='abChip'){if(AB.state==='need')abResume();else{ui.tab='cfg';render()}}
+  else if(a==='wipe'){if(confirm('Apagar TODOS os lançamentos deste computador? Isso não pode ser desfeito.')&&confirm('Tem certeza? Faça um backup antes, se ainda não fez.')){S=DEFAULTS();save();render()}}
+  else if(a==='addroom'){S.rooms.push({n:String(Math.max(100,...S.rooms.map(r=>parseInt(r.n)||0))+1),cfg:'1 Solteiro',cap:1,extra:''});save();render()}
+  else if(a==='delroom'){const r=S.rooms[+el.dataset.i];if(S.stays.some(s=>s.room===r.n)){alert('Este quarto tem hospedagens lançadas e não pode ser excluído.');return}if(confirm('Excluir o quarto '+r.n+'?')){S.rooms.splice(+el.dataset.i,1);save();render()}}
+});
+document.addEventListener('submit',e=>{
+  e.preventDefault();
+  if(e.target.id==='stayForm')saveStay(e.target);
+  else if(e.target.id==='exForm'){const v=Object.fromEntries(new FormData(e.target));if(!num(v.valor)){alert('Informe o valor.');return}S.extras.push({id:uid(),data:ui.day,tipo:v.tipo,desc:v.desc.trim(),valor:r2(num(v.valor)),forma:v.tipo==='Retirada'?'':v.forma});save();render()}
+});
+document.addEventListener('change',e=>{
+  const t=e.target;
+  if(t.id==='dayIn'&&t.value){ui.day=t.value;render()}
+  else if(t.id==='mapIn'&&t.value){ui.mapStart=t.value;render()}
+  else if(t.id==='fmes'){ui.fmes=t.value;render()}
+  else if(t.id==='fst'){ui.fst=t.value;render()}
+  else if((t.id==='ra'||t.id==='rb')&&t.value){ui[t.id]=t.value;render()}
+  else if(t.dataset.cfg){S[t.dataset.cfg]=t.value.trim();save();render()}
+  else if(t.dataset.list){S[t.dataset.list]=t.value.split('\n').map(x=>x.trim()).filter(Boolean);save()}
+  else if(t.dataset.room!=null&&t.dataset.f){const r=S.rooms[+t.dataset.room],f=t.dataset.f;let v=t.value.trim();
+    if(f==='n'){if(!v||S.rooms.some(x=>x!==r&&x.n===v)){alert('Número de quarto vazio ou repetido.');render();return}S.stays.forEach(s=>{if(s.room===r.n)s.room=v})}
+    r[f]=f==='cap'?Math.max(1,+v||1):v;save();render()}
+  else if(t.id==='fileIn'&&t.files[0]){const rd=new FileReader();rd.onload=()=>{try{const j=JSON.parse(rd.result);if(!Array.isArray(j.stays)||!Array.isArray(j.rooms))throw 0;
+    if(confirm(`Restaurar este backup (${j.stays.length} hospedagens)? Ele substitui tudo o que está neste computador agora.`)){S=Object.assign(DEFAULTS(),j);save();render();toast('Backup restaurado.')}}catch(x){alert('Este arquivo não é um backup válido.')}t.value=''};rd.readAsText(t.files[0])}
+});
+/* ---------- Manual ---------- */
+function vManual(){
+  const K=t=>`<span class="k">${t}</span>`;
+  return `<div class="manual">
+<div class="bar-top noprint" style="justify-content:flex-end"><button data-act="print">Imprimir / salvar manual em PDF</button></div>
+<h1>Manual do Controle de Hospedagem</h1>
+<p style="color:var(--mute);margin-top:0">${esc(S.hotel)} · como lançar entradas e saídas, receber pagamentos e gerar a planilha</p>
+
+<div class="box"><b>Resumo em 30 segundos.</b> Quando o hóspede chega, você <b>lança a hospedagem</b> (quarto, nome, datas, valor, origem e forma de pagamento). Quando ele vai embora, clique em <b>Check-out</b>. Quando o dinheiro entrar, marque como <b>Pago</b>. No fim do mês, clique em <b>Gerar planilha Excel</b>. O <b>backup é automático</b>: só confira se o selo no canto de cima está verde.</div>
+
+<div class="toc"><ol>
+<li><a href="#m1">Instalação e primeiro uso</a></li><li><a href="#m2">As abas do sistema</a></li><li><a href="#m3">Rotina de cada dia</a></li>
+<li><a href="#m4">Lançar uma hospedagem</a></li><li><a href="#m5">Reservas para datas futuras</a></li><li><a href="#m6">Check-in e check-out</a></li>
+<li><a href="#m7">Pagamentos e contas a receber</a></li><li><a href="#m8">Alterar, trocar de quarto, cancelar</a></li><li><a href="#m9">Vendas avulsas e retiradas</a></li>
+<li><a href="#m10">Relatórios e planilha Excel</a></li><li><a href="#m11">Backup e troca de computador</a></li><li><a href="#m12">Segurança</a></li><li><a href="#m13">Configurações</a></li><li><a href="#m14">Dúvidas comuns</a></li></ol></div>
+
+<h2 id="m1">1. Instalação e primeiro uso</h2>
+<p>Faça isto uma vez só, no computador da recepção.</p>
+<ol>
+<li>Abra o sistema no <b>Google Chrome</b> ou no <b>Microsoft Edge</b>${/^https?:/.test(location.protocol)?` pelo endereço <b>${esc(location.href.split('#')[0])}</b>`:''}. Outros navegadores (Safari, Firefox) não fazem o backup automático.</li>
+<li>Aperte ${K('Ctrl')} + ${K('D')} para salvar nos favoritos. Daqui em diante, abra sempre pelo favorito, <b>no mesmo computador e no mesmo navegador</b>.</li>
+<li>Instale o <b>Google Drive para computador</b> (ou use o <b>OneDrive</b>, que já vem no Windows) e crie dentro dele uma pasta chamada <b>Backup Hotel</b>.</li>
+<li>No sistema, clique na faixa vermelha <b>Ligar backup automático</b> e escolha a pasta <b>Backup Hotel</b>. Quando o navegador perguntar se o site pode editar arquivos, clique em <b>Editar arquivos</b> (ou <b>Permitir</b>).</li>
+<li>Pronto: o selo no canto de cima fica verde, <b>✓ Backup automático</b>.</li>
+<li>Vá em <b>Configurações</b> e confira o nome do hotel, o responsável e a lista de quartos e leitos.</li>
+</ol>
+<div class="box warn"><b>Importante:</b> os lançamentos ficam guardados <b>dentro do navegador deste computador</b> e são copiados para a pasta de backup. Não use janela anônima e não use outro navegador, senão o sistema aparece vazio.</div>
+
+<h2 id="m2">2. As abas do sistema</h2>
+<table><tr><th style="width:26%">Aba</th><th>Para que serve</th></tr>
+<tr><td><b>Dia</b></td><td>A tela principal. Mostra os 13 quartos na data escolhida, quem está em cada um, as entradas e saídas do dia, o faturamento, o boletim diário e o caixa do dia.</td></tr>
+<tr><td><b>Mapa de reservas</b></td><td>Grade com os quartos nas linhas e 21 dias nas colunas. Serve para ver a disponibilidade e marcar reservas futuras.</td></tr>
+<tr><td><b>Hospedagens</b></td><td>Lista de todas as hospedagens, com busca por nome, empresa ou quarto e filtros por mês e situação (por exemplo, "A receber").</td></tr>
+<tr><td><b>Relatórios e Excel</b></td><td>Faturamento, ocupação e diária média do período, totais por origem e por forma de pagamento, contas a receber e o botão para gerar a planilha.</td></tr>
+<tr><td><b>Configurações</b></td><td>Quartos, origens, formas de pagamento, backup e restauração.</td></tr>
+<tr><td><b>Manual</b></td><td>Este texto.</td></tr></table>
+<p><b>Cores dos quartos:</b> faixa <span style="color:var(--ok);font-weight:700">verde</span> = ocupado · <span style="color:var(--warn);font-weight:700">laranja</span> = reservado ou chega hoje · <span style="color:var(--bad);font-weight:700">vermelho</span> = sai hoje · cinza = livre.</p>
+
+<h2 id="m3">3. Rotina de cada dia</h2>
+<ol>
+<li><b>Ao abrir o turno:</b> entre na aba <b>Dia</b>. Ela sempre abre na data de hoje. <b>Confira se o selo de backup, no canto de cima, está verde.</b> Veja quantas entradas e saídas estão previstas.</li>
+<li><b>Hóspede com reserva chegou:</b> no cartão do quarto (laranja, "Chega hoje"), clique em <b>Fazer check-in</b>.</li>
+<li><b>Hóspede sem reserva chegou (balcão):</b> no cartão de um quarto livre, clique em <b>+ Lançar entrada</b> e preencha (seção 4).</li>
+<li><b>Hóspede foi embora:</b> no cartão vermelho ("Saída hoje"), clique em <b>Fazer check-out</b>. Se ainda estiver "a receber", o sistema avisa.</li>
+<li><b>Recebeu um pagamento:</b> abra a hospedagem e mude <b>Pagamento</b> para <b>Pago</b> (seção 7).</li>
+<li><b>Vendeu água ou algum produto, ou tirou dinheiro do caixa:</b> lance no quadro <b>Vendas avulsas e retiradas</b>, no fim da página (seção 9).</li>
+<li><b>Ao fechar o turno:</b> confira o quadro <b>Recebido neste dia</b> com o dinheiro, a maquininha e os Pix. Se quiser papel, clique em <b>Imprimir boletim</b>.</li>
+</ol>
+<p>Para ver outro dia, use as setas ${K('◀')} ${K('▶')} ou escolha a data no calendário. ${K('Hoje')} volta para a data atual.</p>
+
+<h2 id="m4">4. Lançar uma hospedagem</h2>
+<p>Clique em <b>+ Nova hospedagem</b> (ou em <b>+ Lançar entrada</b> no cartão do quarto, que já vem com o quarto e a data preenchidos). Preencha:</p>
+<table><tr><th style="width:28%">Campo</th><th>Como preencher</th></tr>
+<tr><td>Quarto</td><td>Número do quarto.</td></tr>
+<tr><td>Entrada / Saída</td><td>Dia em que chega e dia em que vai embora. <b>Exemplo:</b> chega dia 10 e sai dia 12 = 2 diárias. A data de saída não conta como diária.</td></tr>
+<tr><td>Nome do hóspede</td><td>Nome completo. Se forem duas pessoas, pode escrever "Ana e Cassimiro".</td></tr>
+<tr><td>Qtd. de hóspedes</td><td>Quantas pessoas no quarto. Usado para a ocupação de leitos.</td></tr>
+<tr><td>Empresa, CNPJ/CPF, Contato</td><td>Quando houver, principalmente em hospedagens faturadas. A empresa é sugerida automaticamente depois do primeiro uso.</td></tr>
+<tr><td>Origem do cliente</td><td>Por onde o cliente veio: <b>Balcão</b>, <b>B2B</b> (agência ou empresa conveniada), <b>Booking</b>, <b>Expedia</b>, Telefone, WhatsApp.</td></tr>
+<tr><td>Situação</td><td><b>Hospedado</b> (já está no quarto), <b>Reserva</b> (ainda vai chegar), <b>Saiu</b> ou <b>Cancelada</b>. Lançamento para hoje vem como "Hospedado"; para data futura, como "Reserva".</td></tr>
+<tr><td>Valor da diária / Valor total</td><td>Preencha <b>só um dos dois</b>; o outro é calculado. Ex.: diária R$ 172 × 3 diárias = R$ 516. Se o valor total for "quebrado" (desconto, pacote), digite o total.</td></tr>
+<tr><td>Forma de pagamento</td><td>Pix, Débito, Crédito, Dinheiro, Boleto/Faturado, TED, Pago no site (Booking/Expedia).</td></tr>
+<tr><td>Pagamento</td><td><b>A receber</b> ou <b>Pago</b>. Ao marcar Pago, a data do pagamento é preenchida com hoje (pode alterar).</td></tr>
+<tr><td>Conta / recebido por</td><td>Onde o dinheiro entrou: "Pix hotel", "Pix Arthur", "Maquininha"… Ajuda a conferir o caixa.</td></tr>
+<tr><td>Observações</td><td>Qualquer informação extra: "café incluso", "nota fiscal pedida", "5 diárias pagas adiantado".</td></tr></table>
+<p>Clique em <b>Salvar</b>. Se o quarto já estiver ocupado nessas datas, o sistema avisa antes de salvar.</p>
+
+<h2 id="m5">5. Reservas para datas futuras</h2>
+<ol><li>Abra a aba <b>Mapa de reservas</b>. Os espaços em branco são quartos livres.</li>
+<li>Clique no espaço do quarto e do dia em que o hóspede chega. O formulário abre com quarto e data preenchidos e a situação <b>Reserva</b>.</li>
+<li>Ajuste a data de saída, preencha o resto e salve. A reserva aparece em laranja no mapa.</li>
+<li>No dia da chegada, o quarto aparece como "Chega hoje" na aba Dia. Clique em <b>Fazer check-in</b>.</li></ol>
+<p>Use ${K('◀ 7 dias')} e ${K('7 dias ▶')} para andar no calendário. A última linha do mapa mostra a ocupação de cada dia.</p>
+
+<h2 id="m6">6. Check-in e check-out</h2>
+<ul><li><b>Check-in:</b> muda a reserva para "Hospedado". Pode ser feito no cartão do quarto ou dentro da hospedagem.</li>
+<li><b>Check-out:</b> muda para "Saiu" e libera o quarto.</li>
+<li><b>Saída antes do previsto:</b> se o hóspede sair antes, faça o check-out pela aba Dia com a data de hoje selecionada. O sistema pergunta se quer ajustar a saída e recalcular o total pelas diárias usadas. Responda <b>OK</b> para recalcular ou <b>Cancelar</b> para manter o valor combinado.</li>
+<li><b>Hóspede vai ficar mais dias:</b> abra a hospedagem, mude a data de <b>Saída</b> e confira o valor total (ele é recalculado pela diária).</li></ul>
+
+<h2 id="m7">7. Pagamentos e contas a receber</h2>
+<ul><li>Pagou na hora (balcão): já lance como <b>Pago</b>, escolhendo a forma e a conta.</li>
+<li><b>B2B / faturado:</b> lance como <b>A receber</b> com forma "Boleto / Faturado". Quando a empresa pagar, abra a hospedagem, mude para <b>Pago</b> e coloque a <b>data em que o dinheiro entrou</b>.</li>
+<li><b>Booking / Expedia</b> pagos no site: forma "Pago no site". Marque como Pago quando o repasse cair na conta.</li>
+<li>Para ver tudo o que falta receber: aba <b>Hospedagens</b> › filtro <b>A receber</b>, ou a tabela "A receber" na aba <b>Relatórios</b>.</li></ul>
+<div class="box">O quadro <b>Recebido neste dia</b> soma as hospedagens marcadas como pagas <b>com data de pagamento naquele dia</b>, mais as vendas avulsas, menos as retiradas. Por isso a data do pagamento precisa estar certa.</div>
+
+<h2 id="m8">8. Alterar, trocar de quarto, cancelar</h2>
+<ul><li><b>Corrigir qualquer dado:</b> clique no nome do hóspede (no cartão, no mapa, no boletim ou na lista), altere e clique em <b>Salvar</b>.</li>
+<li><b>Trocar de quarto:</b> abra a hospedagem e mude o campo <b>Quarto</b>. Se ele trocou no meio da estadia e você quer registrar os dois quartos, mude a saída da primeira hospedagem para o dia da troca e lance uma nova no quarto novo.</li>
+<li><b>Desistiu da reserva:</b> mude a <b>Situação</b> para <b>Cancelada</b>. Ela continua registrada, mas não ocupa o quarto nem entra no faturamento.</li>
+<li><b>Lançou errado e quer apagar:</b> abra e clique em <b>Excluir</b>. Isso apaga de vez; prefira "Cancelada" quando for desistência.</li></ul>
+
+<h2 id="m9">9. Vendas avulsas e retiradas do caixa</h2>
+<p>Na aba <b>Dia</b>, no fim da página, há o quadro <b>Vendas avulsas e retiradas do caixa</b>:</p>
+<ul><li><b>Venda:</b> água, refrigerante, produto. Escreva a descrição, o valor, escolha a forma de pagamento e clique em <b>Lançar</b>.</li>
+<li><b>Retirada:</b> dinheiro tirado do caixa (troco, compra, sangria). Escolha "Retirada", descreva o motivo e o valor.</li></ul>
+<p>O lançamento fica na data que está aberta na tela. Para lançar em outro dia, mude a data antes.</p>
+
+<h2 id="m10">10. Relatórios e planilha Excel</h2>
+<ol><li>Abra a aba <b>Relatórios e Excel</b>.</li>
+<li>Escolha o período em <b>De</b> e <b>até</b>, ou clique em ${K('Este mês')} ou ${K('Mês passado')}.</li>
+<li>Na tela aparecem faturamento, diárias vendidas, taxa de ocupação, diária média, o que falta receber e os totais <b>por origem</b> (B2B, Booking, Expedia, Balcão…) e <b>por forma de pagamento</b>.</li>
+<li>Clique em <b>Gerar planilha Excel do período</b>. O arquivo vai para a pasta <b>Downloads</b>.</li></ol>
+<table><tr><th style="width:28%">Aba da planilha</th><th>Conteúdo</th></tr>
+<tr><td>Resumo</td><td>Totais do período, por origem e por forma de pagamento.</td></tr>
+<tr><td>Hospedagens</td><td>Uma linha por hospedagem, com todos os dados lançados.</td></tr>
+<tr><td>Diário por quarto</td><td>Uma linha por quarto ocupado em cada dia, com o valor da diária.</td></tr>
+<tr><td>Resumo por dia</td><td>Quartos ocupados, ocupação, hóspedes e faturamento de cada dia.</td></tr>
+<tr><td>Vendas e retiradas</td><td>Lançamentos avulsos do período.</td></tr></table>
+<p>O faturamento conta <b>cada diária no dia em que ela acontece</b>. Uma estadia de 30/11 a 05/12 entra uma parte em novembro e outra em dezembro.</p>
+
+<h2 id="m11">11. Backup e troca de computador</h2>
+<div class="box warn"><b>Regra de ouro:</b> todo dia, ao abrir o sistema, olhe o selo no canto de cima. <b style="color:#14633a">Verde (✓ Backup automático)</b> = tudo certo. <b style="color:var(--bad)">Vermelho</b> = clique nele e resolva antes de começar a lançar.</div>
+<h3>Como funciona</h3>
+<ul><li>A cada lançamento, o sistema grava uma cópia na pasta <b>Backup Hotel</b>. Como essa pasta está no Google Drive ou no OneDrive, a cópia vai também para a nuvem.</li>
+<li>É um arquivo por dia (<i>backup-hotel-AAAA-MM-DD.json</i>). Ficam guardados os últimos 60 dias e o backup do dia 1º de cada mês para sempre.</li>
+<li>Por segurança, o navegador pode pedir uma confirmação quando o sistema é aberto: aparece a faixa <b>Backup automático pausado</b>. Clique em <b>Reativar backup</b> e depois em <b>Permitir</b>. Para não perguntar mais, marque <b>"Permitir em todas as visitas"</b> quando essa opção aparecer.</li></ul>
+<h3>Proteção extra (uma vez por mês)</h3>
+<ul><li>No fim do mês, gere a <b>planilha Excel</b> do mês (seção 10) e guarde junto, na pasta Backup Hotel. Mesmo sem o sistema, ela tem todas as hospedagens.</li>
+<li>Se quiser uma cópia avulsa, use <b>Configurações › Baixar backup</b> e guarde num pendrive ou mande para o seu e-mail.</li></ul>
+<h3>Computador quebrou, foi formatado ou trocado</h3>
+<ol><li>No computador novo, instale o Google Drive (ou entre no OneDrive) com a <b>mesma conta</b>. A pasta Backup Hotel aparece com os backups.</li>
+<li>Abra o sistema no Chrome ou no Edge. Ele aparece vazio, e isso é normal.</li>
+<li>Clique em <b>Ligar backup automático</b> e escolha a pasta <b>Backup Hotel</b>. O sistema percebe que lá existe um backup maior e pergunta se quer restaurar: clique em <b>OK</b>.</li>
+<li>Confira se as hospedagens voltaram. O backup automático continua na mesma pasta.</li></ol>
+<p>Também dá para restaurar em <b>Configurações › Restaurar o backup mais recente</b>. <b>Restaurar substitui tudo o que estiver no computador.</b></p>
+<p>O sistema não sincroniza sozinho entre dois computadores. Faça os lançamentos sempre na mesma máquina.</p>
+
+<h2 id="m12">12. Segurança</h2>
+<p><b>Onde ficam os dados:</b> só no navegador do computador da recepção e na pasta de backup (Google Drive ou OneDrive). O sistema não envia os lançamentos para nenhum site.</p>
+<table><tr><th style="width:38%">Risco</th><th>O que fazer</th></tr>
+<tr><td>Alguém mexer no computador da recepção e ver ou apagar dados</td><td>O sistema não tem senha própria. Coloque <b>senha no Windows</b> e bloqueie a tela sempre que sair do balcão: ${K('Windows')} + ${K('L')}.</td></tr>
+<tr><td>Invadirem a conta do Google ou da Microsoft onde fica o backup</td><td>Use uma senha forte, que você não usa em outro lugar, e ligue a <b>verificação em duas etapas</b> nessa conta.</td></tr>
+<tr><td>Vírus ou programa espião no computador</td><td>Mantenha o Windows atualizado e o <b>antivírus (Windows Defender) ligado</b>. Não instale programas de origem desconhecida nem abra anexos estranhos.</td></tr>
+<tr><td>Perder tudo (computador quebra, navegador limpo)</td><td>Mantenha o backup automático com o selo verde e guarde a planilha Excel de cada mês.</td></tr>
+<tr><td>Vazar dados de hóspedes</td><td>A planilha Excel tem nome, CPF/CNPJ e telefone. Mande só para quem precisa (contador, por exemplo), nunca em grupos.</td></tr>
+<tr><td>Golpes</td><td>Ninguém do "suporte do sistema" vai pedir senha ou pedir para instalar programa. Desconfie de qualquer mensagem assim.</td></tr></table>
+<div class="box">Nunca use <b>"Limpar dados de navegação"</b> com a opção <b>"Cookies e outros dados do site"</b> marcada nem programas de limpeza (CCleaner e parecidos) neste computador. Eles apagam os lançamentos do navegador; aí só sobra o backup.</div>
+
+<h2 id="m13">13. Configurações</h2>
+<ul><li><b>Nome do hotel e responsável:</b> aparecem no topo e no boletim impresso.</li>
+<li><b>Origens e formas de pagamento:</b> uma por linha. Pode incluir ou remover à vontade (ex.: "Airbnb", "Decolar").</li>
+<li><b>Quartos:</b> número, configuração (casal, solteiro, triplo), quantidade de leitos e extras (ar, frigobar). Os leitos são usados no cálculo da ocupação de leitos. Um quarto com hospedagens lançadas não pode ser excluído.</li>
+<li><b>Backup automático:</b> mostra se está ligado, a pasta usada e a hora da última cópia; permite trocar a pasta e restaurar.</li>
+<li><b>Apagar tudo:</b> zera o sistema. Só use com backup feito.</li></ul>
+
+<h2 id="m14">14. Dúvidas comuns</h2>
+<p><b>Abri o sistema e os lançamentos sumiram.</b> Provavelmente ele foi aberto em outro navegador, em janela anônima, ou o arquivo foi movido de pasta. Abra pelo mesmo navegador e pelo favorito de sempre. Se não voltar, restaure o último backup (seção 11).</p>
+<p><b>O selo de backup ficou vermelho.</b> Clique nele. Se pedir confirmação, clique em Permitir. Se disser que houve erro, a pasta pode ter sido apagada ou o Google Drive saiu da conta: abra o Google Drive, confira se a pasta Backup Hotel existe e escolha a pasta de novo.</p>
+<p><b>O faturamento do dia está diferente do caixa.</b> Normal: o faturamento soma as diárias do dia, pagas ou não. O que entrou de fato está no quadro <b>Recebido neste dia</b>.</p>
+<p><b>Lancei um hóspede no quarto errado.</b> Abra a hospedagem, troque o quarto e salve.</p>
+<p><b>Preciso de 2 hospedagens no mesmo quarto no mesmo dia</b> (um sai de manhã, outro entra à tarde). Pode: a saída de um e a entrada do outro na mesma data não conflitam.</p>
+<p><b>O valor da diária ficou com centavos estranhos.</b> Acontece quando o total não divide exato pelas diárias (ex.: R$ 709,65 em 5 diárias = R$ 141,93). O total é o que vale.</p>
+<p><b>Posso usar no celular?</b> Esta versão funciona em um computador só. Para usar em vários aparelhos ao mesmo tempo seria preciso outra versão, com internet.</p>
+</div>`;
+}
+
+document.addEventListener('input',e=>{if(e.target.id==='q'){ui.q=e.target.value;const p=e.target.selectionStart;render();const q=$('#q');q.focus();q.setSelectionRange(p,p)}});
+render();abShow();abInit();
+</script>
+</body>
+</html>
